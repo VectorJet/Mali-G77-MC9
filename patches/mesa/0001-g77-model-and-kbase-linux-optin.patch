@@ -1,0 +1,28 @@
+diff --git a/src/panfrost/model/pan_model.c b/src/panfrost/model/pan_model.c
+index 399f04b..be7ae64 100644
+--- a/src/panfrost/model/pan_model.c
++++ b/src/panfrost/model/pan_model.c
+@@ -84,6 +84,10 @@ const struct pan_model pan_model_list[] = {
+    BIFROST_MODEL(PAN_PROD_ID(7, 2, 2),    "G52",    "G52", MODEL_ANISO(ALL),  MODEL_TB_SIZES(16384,  8192), MODEL_RATES(2, 2, 24)),
+    BIFROST_MODEL(PAN_PROD_ID(7, 4, 2),    "G52 r1", "G52", MODEL_ANISO(ALL),  MODEL_TB_SIZES( 8192,  8192), MODEL_RATES(2, 2, 24)),
+ 
++   /* Mali-G77 (TTRX, GPU_ID 0x9080xxxx, e.g. Dimensity 1200/8020). Same
++    * first-gen Valhall core as G57; tilebuffer/rates follow G57. */
++   VALHALL_MODEL(PAN_PROD_ID(9, 0, 0), 0, "G77",    "G77", MODEL_ANISO(ALL),  MODEL_TB_SIZES(16384,  8192),
++                                              MODEL_RATES_X(2, 4, 8,  32,  32, 8)),
+    VALHALL_MODEL(PAN_PROD_ID(9, 0, 1), 0, "G57",    "G77", MODEL_ANISO(ALL),  MODEL_TB_SIZES(16384,  8192),
+                                               MODEL_RATES_X(2, 4, 8,  32,  32, 8)),
+    VALHALL_MODEL(PAN_PROD_ID(9, 0, 3), 0, "G57",    "G77", MODEL_ANISO(ALL),  MODEL_TB_SIZES(16384,  8192),
+diff --git a/src/panfrost/vulkan/panvk_physical_device.c b/src/panfrost/vulkan/panvk_physical_device.c
+index 80b082e..143d6ac 100644
+--- a/src/panfrost/vulkan/panvk_physical_device.c
++++ b/src/panfrost/vulkan/panvk_physical_device.c
+@@ -1479,7 +1479,7 @@ panvk_physical_device_init_kbase(struct panvk_physical_device *device,
+    case 7:
+    case 9:  /* PATCH: v9/Valhall (Mali-G57 MC2) ditambahkan ke grup ini */
+    case 14:
+-#if defined(VK_USE_PLATFORM_ANDROID_KHR)
++#if defined(VK_USE_PLATFORM_ANDROID_KHR) || defined(PAN_KMOD_KBASE_LINUX_OPTIN)
+       /* Android HAL builds (Winlator/adrenotools): the launcher queries the
+        * driver from its own process, where container env vars do not exist,
+        * so the env gate would hide the GPU (0 devices, 0 extensions, and a
