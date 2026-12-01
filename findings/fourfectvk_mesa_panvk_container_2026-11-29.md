@@ -48,3 +48,26 @@ FPS is nearly flat across scenes → likely present-bound (X11 path), not GPU-bo
   `dpkg-divert --local --rename` (→ panfrost_icd.json.debian). Undo: `dpkg-divert --rename --remove ...`.
 - Clean env: vulkaninfo shows "Mali-G77 MC9" as GPU0 (llvmpipe GPU1); vkmark --winsys xcb score 138
   (147 earlier; within noise — every scene ~130-155 FPS, still present-bound).
+
+## Second droidspaces container — 2026-12-01
+- Container already exposes `/dev/mali0` + `/dev/dma_heap/mtk_*` as group `droidspaces-gpu`
+  (gpu mode on); added user to that group + same tmpfiles 0666 fallback.
+- Kernel kbase UAPI here reports **11.46** (was 11.13).
+- Source: `git clone https://github.com/Noysz/panvk-g99-jm refs/panvk-g99-jm` (8dac76f), then prepare_source.py.
+- **Required meson option missing from notes above:** `-Dpanfrost-kmds=panfrost,panthor,kbase`.
+  Without it `HAVE_PAN_KMOD_KBASE` is undefined and jm/panvk_vX_gpu_queue.c fails for v6/v7.
+- Build: `-Dbuildtype=release -Dstrip=true -Dprefix=/opt/fourfectvk -Dvulkan-drivers=panfrost
+  -Dgallium-drivers= -Dplatforms=x11,wayland -Dc_args/-Dcpp_args=-DPAN_KMOD_KBASE_LINUX_OPTIN`.
+- vulkaninfo on UAPI 11.46: Mali-G77 MC9, panvk, Vulkan 1.3.363 — works unchanged.
+- System ICD: `/etc/vulkan/icd.d/fourfectvk_icd.json`; Debian panfrost_icd.json diverted
+  (→ `.distrib` here). vkcube runs 200 frames clean; vkmark --winsys xcb **score 153**
+  (138–147 in old container), all scenes 140–193 FPS — still flat, present-bound.
+
+## Chromium WebGL — 2026-12-01
+- Debian chromium 156 + `/etc/chromium.d/panvk-angle`: `--use-angle=vulkan --ignore-gpu-blocklist`.
+- WebGL2 renderer: `ANGLE (ARM, Vulkan 1.3.363 (Mali-G77 MC9 (0x90800011)), panvk)`; shaded triangle
+  renders correctly (readPixels + screenshot), sandbox on, normal GPU process, windowed on X11 too.
+- `/dev/dri/card0` (mediatek-drm, 0600) made 0660 root:video via `/etc/tmpfiles.d/dri.conf`
+  to silence Mesa WSI "Opening /dev/dri/card0 failed".
+- Early GPU-process SIGSEGV (null fn ptr) runs were with `--no-sandbox` + leftover chromium procs;
+  not reproducible afterwards, incl. `--enable-features=Vulkan`. Watch for it.
